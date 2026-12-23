@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Car paint configurator: pick a colour, the car changes</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+
+<!-- ================================================================
+     1. CONFIGURATOR STYLES  (copy this <style> block into your page)
+     ================================================================ -->
+<style>
+/* lets the browser fade smoothly from one paint colour to the next */
+@property --paint{syntax:"<color>";inherits:true;initial-value:#c0151d}
+
+.paint{
+  /* change these */
+  --paint-speed:.6s;         /* how long the colour change takes */
+  --paint-text:#fff;
+  --paint-muted:#9aa0ad;
+  --paint-focus:#4d8dff;
+  transition:--paint var(--paint-speed) ease;color:var(--paint-text);
+}
+.paint__stage{position:relative;display:grid}
+.paint__stage>*{grid-area:1/1;width:100%;height:auto;display:block}
+
+/* photo mode: one picture per colour, stacked, only one visible */
+.paint__photo{opacity:0;transition:opacity var(--paint-speed) ease}
+.paint__photo.is-on{opacity:1}
+
+.paint__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 40px;margin-top:20px}
+.paint__name{margin:0;font:800 clamp(24px,3.4vw,44px)/1 Archivo,Arial,sans-serif;font-stretch:125%;text-transform:uppercase}
+.paint__count{display:block;margin-top:10px;font:500 14px/1 Archivo,Arial,sans-serif;font-stretch:100%;text-transform:none;color:var(--paint-muted);font-variant-numeric:tabular-nums}
+.paint__chips{display:flex;align-items:flex-end;gap:6px;height:56px}
+.paint__chip{position:relative;width:48px;height:16px;padding:0;border:0;border-radius:3px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);cursor:pointer;transition:height .3s cubic-bezier(.22,1,.36,1)}
+.paint__chip::before{content:"";position:absolute;inset:-32px -3px -8px}          /* bigger area to click */
+.paint__chip:hover{height:28px}
+.paint__chip[aria-pressed="true"]{height:48px}
+.paint__chip[aria-pressed="true"]::before{inset:-4px -3px -8px}
+.paint__chip:focus-visible{outline:2px solid var(--paint-focus);outline-offset:4px}
+.paint__custom{position:relative;display:grid;place-items:center;width:48px;height:48px;margin-left:8px;border-radius:50%;background:conic-gradient(#f33,#fd3,#3d5,#3cf,#53f,#f3c,#f33);cursor:pointer}
+.paint__custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.paint__custom:focus-within{outline:2px solid var(--paint-focus);outline-offset:4px}
+@media (max-width:560px){.paint__chip{width:34px}.paint__custom{width:44px;height:44px}}
+@media (prefers-reduced-motion:reduce){.paint,.paint__photo,.paint__chip{transition:none}}
+</style>
+
+<!-- Demo page styles. You don't need these on your own site. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;color:#fff;font:500 17px/1.6 Archivo,system-ui,sans-serif;background:radial-gradient(60% 46% at 50% 44%,#262a33,transparent 75%),linear-gradient(#0a0b0e 62%,#14161b 62%,#08090b)}
+main{width:min(100% - 40px,1180px);min-height:100vh;margin-inline:auto;padding:30px 0;display:flex;flex-direction:column;justify-content:center}
+h1{max-width:15ch;font:800 clamp(32px,4.6vw,62px)/1.02 Archivo,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:-.01em;text-wrap:balance}
+.paint__stage svg{max-height:56vh}
+main>p{max-width:460px;margin:16px 0 0;color:#a9aebb}
+</style>
+</head>
+<body>
+<main>
+  <h1>Choose your paint</h1>
+  <p>Pick a colour and the car is repainted. The round button lets you mix your own.</p>
+
+  <!-- ================================================================
+       2. CONFIGURATOR HTML
+       Every part of the drawing filled with var(--paint) changes colour.
+       To add a colour, copy one <button> line.
+       ================================================================ -->
+  <div class="paint" data-paint-configurator>
+    <div class="paint__stage">
+      <svg viewBox="0 0 1200 460" role="img" aria-label="Sports car seen from the side">
+        <defs>
+          <linearGradient id="pc-light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></linearGradient>
+          <linearGradient id="pc-ends" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".12" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
+          <linearGradient id="pc-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a6474"/><stop offset=".4" stop-color="#1b2029"/><stop offset="1" stop-color="#0b0d12"/></linearGradient>
+          <linearGradient id="pc-shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <radialGradient id="pc-shadow"><stop offset="0" stop-color="#000" stop-opacity=".85"/><stop offset=".7" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          <radialGradient id="pc-rim"><stop offset="0" stop-color="#7c8390"/><stop offset=".75" stop-color="#3b404a"/><stop offset="1" stop-color="#1c1f25"/></radialGradient>
+          <path id="pc-body" d="M84 292C78 262 88 236 116 224C176 206 262 200 326 186C402 128 492 98 598 98C690 98 762 138 832 188C930 196 1044 214 1096 254C1118 272 1122 300 1116 328C1112 344 1098 350 1078 350L989.700 350A86 86 0 1 0 820.300 350L383.700 356A86 86 0 1 0 214.300 352L128 348C100 344 90 322 84 292Z"/>
+          <g id="pc-wheel">
+            <circle r="74" fill="#0c0d10"/><circle r="73" fill="none" stroke="#2a2d34" stroke-width="2"/><circle r="55" fill="#07080a"/><circle r="42" fill="#30343c"/><path d="M-34-22a40 40 0 0 1 20-17l6 12a27 27 0 0 0-14 12z" fill="#d8262b"/>
+            <g id="pc-spokes" fill="url(#pc-rim)"><path id="pc-sp" d="M-5 0L-9-52H-1L0-14L1-52H9L5 0z"/><use href="#pc-sp" transform="rotate(51.400)"/><use href="#pc-sp" transform="rotate(102.900)"/><use href="#pc-sp" transform="rotate(154.300)"/><use href="#pc-sp" transform="rotate(205.700)"/><use href="#pc-sp" transform="rotate(257.100)"/><use href="#pc-sp" transform="rotate(308.600)"/></g>
+            <circle r="54" fill="none" stroke="#8d94a1" stroke-width="4"/><circle r="11" fill="#1b1e24" stroke="#8d94a1" stroke-width="2"/>
+          </g>
+        </defs>
+        <ellipse cx="602" cy="404" rx="570" ry="26" fill="url(#pc-shadow)"/>
+        <path d="M200 260h200v110H200zM806 260h200v110H806z" fill="#050608"/>
+
+        <!-- the painted body -->
+        <use href="#pc-body" style="fill:var(--paint)"/>
+        <use href="#pc-body" fill="url(#pc-light)"/>
+        <use href="#pc-body" fill="url(#pc-ends)"/>
+
+        <!-- rear wing -->
+        <path d="M150 214l14-34h12l-6 31zM72 170c44-10 96-10 146-2l-2 14c-50-6-98-5-142 3z" fill="#2b2f38"/>
+        <!-- windows -->
+        <path d="M368 192C432 142 508 118 588 117L584 192z" fill="url(#pc-glass)"/>
+        <path d="M604 117C678 120 736 148 790 192L600 192z" fill="url(#pc-glass)"/>
+        <path d="M640 120l46 10-46 62h-26zM470 144l40-14-46 62h-30z" fill="#fff" opacity=".1"/>
+        <!-- shapes and lines on the body -->
+        <path d="M130 238C330 214 700 212 1080 262" fill="none" stroke="url(#pc-shine)" stroke-width="4"/>
+        <path d="M400 330C520 318 680 316 806 326L812 350L392 354z" fill="#000" opacity=".34"/>
+        <path d="M596 196C606 240 604 290 590 330M372 200C392 226 402 262 404 318M806 200C800 236 796 270 800 316" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="2.500"/>
+        <path d="M430 236l62-12c-6 28-24 48-54 58z" fill="#08090c" opacity=".85"/>
+        <rect x="528" y="226" width="40" height="7" rx="3.500" fill="#000" opacity=".5"/>
+        <path d="M770 176l34-8 8 16-32 8z" style="fill:var(--paint)"/><path d="M770 176l34-8 8 16-32 8z" fill="#000" opacity=".25"/>
+        <!-- lights and bumpers -->
+        <path d="M1010 238c36 4 62 14 80 30-30 4-62-4-84-20z" fill="#eaf3ff"/><path d="M1024 246c22 2 42 8 56 18-22 0-42-6-56-18z" fill="#6f8fc0"/>
+        <path d="M88 252c26-8 60-12 92-14v11c-32 2-66 6-94 14z" fill="#ff2a2a"/>
+        <path d="M1118 300c-20-2-46 0-64 8l-10 24 66 6zM86 306l70 4 14 26-66 2z" fill="#0a0b0e"/>
+        <path d="M388 352L816 346 822 364 382 368zM994 348l122-6 6 14-122 6z" fill="#0b0c10"/>
+        <use href="#pc-wheel" transform="translate(299 336)"/><use href="#pc-wheel" transform="translate(905 336)"/>
+      </svg>
+    </div>
+
+    <div class="paint__bar">
+      <p class="paint__name" aria-live="polite"><span data-paint-name>Signal red</span><small class="paint__count" data-paint-count></small></p>
+      <div class="paint__chips" role="group" aria-label="Paint colour">
+        <button class="paint__chip" type="button" style="--c:#c0151d" data-name="Signal red"></button>
+        <button class="paint__chip" type="button" style="--c:#1f5fd6" data-name="Shark blue"></button>
+        <button class="paint__chip" type="button" style="--c:#14613f" data-name="Forest green"></button>
+        <button class="paint__chip" type="button" style="--c:#e8b820" data-name="Racing yellow"></button>
+        <button class="paint__chip" type="button" style="--c:#8f959e" data-name="Storm grey"></button>
+        <button class="paint__chip" type="button" style="--c:#1d1f24" data-name="Night black"></button>
+        <button class="paint__chip" type="button" style="--c:#eef0f2" data-name="Pure white"></button>
+        <!-- optional: any colour. Delete this <label> if you don't want it -->
+        <label class="paint__custom"><input type="color" value="#7a3cff" data-name="Your colour" aria-label="Mix your own colour"></label>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ================================================================
+     3. CONFIGURATOR SCRIPT  (copy it just before </body>)
+     ================================================================ -->
+<script>
+document.querySelectorAll('[data-paint-configurator]').forEach(box => {
+  const chips  = [...box.querySelectorAll('.paint__chip')];
+  const photos = [...box.querySelectorAll('.paint__photo')];   // only used in photo mode
+  const custom = box.querySelector('.paint__custom input');
+  const name   = box.querySelector('[data-paint-name]');
+  const count  = box.querySelector('[data-paint-count]');
+
+  const choose = index => {
+    const chip = chips[index];
+    box.style.setProperty('--paint', chip.style.getPropertyValue('--c'));
+    chips.forEach((c, i) => c.setAttribute('aria-pressed', i === index));
+    photos.forEach((p, i) => p.classList.toggle('is-on', i === index));
+    if (name) name.textContent = chip.dataset.name;
+    if (count) count.textContent = `${index + 1} of ${chips.length}`;
+  };
+
+  chips.forEach((chip, i) => {
+    chip.setAttribute('aria-label', chip.dataset.name);
+    chip.addEventListener('click', () => choose(i));
+  });
+
+  if (custom) custom.addEventListener('input', () => {
+    box.style.setProperty('--paint', custom.value);
+    chips.forEach(c => c.setAttribute('aria-pressed', false));
+    if (name) name.textContent = custom.dataset.name;
+    if (count) count.textContent = custom.value;
+  });
+
+  choose(0);  // the colour shown first: 0 is the first button, 1 the second...
+});
+</script>
+</body>
+</html>
