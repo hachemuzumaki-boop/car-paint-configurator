@@ -6,7 +6,7 @@ I used this idea on the website of a car body shop. This version has its own dra
 
 ![A sports car changing from red to blue, green, yellow and white](preview.gif)
 
-**[Download the ZIP](https://github.com/hachemuzumaki-boop/car-paint-configurator/raw/main/car-paint-configurator.zip)**
+**[Try the live demo](https://hachemuzumaki-boop.github.io/car-paint-configurator/)** · **[Download the ZIP](https://github.com/hachemuzumaki-boop/car-paint-configurator/raw/main/car-paint-configurator.zip)**
 
 ## Try it
 
